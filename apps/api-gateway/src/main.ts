@@ -18,9 +18,13 @@ async function bootstrap() {
   const chatServiceUrl = process.env.CHAT_SERVICE_URL ?? 'http://localhost:3006/api/chat';
   const productPublicUrl = process.env.PRODUCT_PUBLIC_URL ?? 'http://localhost:3001/uploads';
   const orderBaseUrl = orderServiceUrl.replace(/\/api\/orders\/?$/, '');
-  
+
   // Custom middleware to extract JWT and append headers safely downstream
   app.use((req, res, next) => {
+    delete req.headers['x-user-id'];
+    delete req.headers['x-role'];
+    delete req.headers['x-internal-token'];
+
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.split(' ')[1];

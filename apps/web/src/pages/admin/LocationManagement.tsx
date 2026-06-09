@@ -512,7 +512,7 @@ const LocationManagement = () => {
     });
   };
 
-  const renderRows = (items: LocationNode[], depth = 0) =>
+  const renderRows = (items: LocationNode[], depth = 0): React.ReactNode[] =>
     items.flatMap((item) => {
       const rowKey = `${item.level}-${item.id}`;
       const isExpanded = expandedRows.has(rowKey);

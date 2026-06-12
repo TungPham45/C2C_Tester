@@ -1,4 +1,4 @@
-import { Injectable, Inject, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, Inject, BadRequestException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from './prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import { EmailService } from './email.service';
@@ -15,15 +15,33 @@ export class AuthService {
   ) { }
 
   async validateUser(email: string, pass: string): Promise<any> {
+    if (email === undefined || email === null || String(email).trim() === '') {
+      throw new BadRequestException('Email không được để trống');
+    }
+
+    if (pass === undefined || pass === null || String(pass).trim() === '') {
+      throw new BadRequestException('Mật khẩu không được để trống');
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(String(email))) {
+      throw new BadRequestException('Email không đúng định dạng');
+    }
+
     const user = await this.prisma.user.findUnique({
       where: { email },
     });
 
-    if (user && await bcrypt.compare(pass, user.password)) {
-      const { password, ...result } = user;
-      return result;
+    if (!user) {
+      throw new UnauthorizedException('Email không tồn tại trên hệ thống');
     }
-    return null;
+
+    if (!(await bcrypt.compare(pass, user.password))) {
+      throw new UnauthorizedException('Mật khẩu không chính xác');
+    }
+
+    const { password, ...result } = user;
+    return result;
   }
 
   async login(user: any) {
@@ -145,6 +163,22 @@ export class AuthService {
     ]);
 
     return { message: 'Password reset successfully' };
+  }
+
+  async getLatestOtpForEmail(email: string) {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user) throw new NotFoundException('Không tìm thấy tài khoản');
+
+    const verification = await this.prisma.verificationCode.findFirst({
+      where: {
+        user_id: user.id,
+        is_used: false,
+        expires_at: { gt: new Date() }
+      },
+      orderBy: { created_at: 'desc' }
+    });
+
+    return { code: verification?.code };
   }
 
   private async generateAndSendOtp(userId: number, email: string, purpose: string) {

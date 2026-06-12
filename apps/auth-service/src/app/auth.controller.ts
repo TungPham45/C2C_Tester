@@ -49,6 +49,11 @@ export class AuthController {
     return this.authService.login(user);
   }
 
+  @Get('debug/latest-otp')
+  async getLatestOtpForTest(@Query('email') email: string) {
+    return this.authService.getLatestOtpForEmail(email);
+  }
+
   @Post('register')
   async register(@Body() body: any) {
     return this.authService.register(body);
